@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: resturantqr-backend
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm install && npx prisma migrate deploy
+    startCommand: npm start
+    envVars:
+      - key: DATABASE_URL
+        value: "file:./data/pos.db"
+      - key: PORT
+        value: "4000"
+      - key: FRONTEND_ORIGIN
+        value: "https://frontend-phi-one-66.vercel.app"
+      - key: COOKIE_SECURE
+        value: "true"
