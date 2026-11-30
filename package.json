@@ -19,5 +19,22 @@
     "start:server": "npm run start --prefix server",
     "lint": "npm run lint --prefix client",
     "test": "npm test --prefix server"
+  },
+  "overrides": {
+    "postcss": ">=8.5.18",
+    "sharp": ">=0.35.0",
+    "eslint": {
+      "brace-expansion": "^1.1.12"
+    },
+    "typescript-eslint": {
+      "brace-expansion": "^5.0.9"
+    }
+  },
+  "allowScripts": {
+    "unrs-resolver": true,
+    "@prisma/engines": true,
+    "better-sqlite3": true,
+    "prisma": true,
+    "usb": true
   }
 }
