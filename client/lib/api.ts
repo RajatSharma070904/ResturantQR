@@ -29,8 +29,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       // Without this, a stalled network or a slow backend request leaves
       // the caller `await`-ing forever — the button just stays on
       // "Processing…" indefinitely, which reads as the app having frozen.
-      // 20s is generous for anything this app does (checkout, reports).
-      signal: AbortSignal.timeout(init?.body instanceof File ? 120_000 : 20_000),
+      // 45s accommodates free-tier cloud cold starts while still failing cleanly.
+      signal: AbortSignal.timeout(init?.body instanceof File ? 120_000 : 45_000),
       headers: isFormData
         ? { ...(init?.headers || {}) }
         : { "Content-Type": "application/json", ...(init?.headers || {}) },
@@ -48,7 +48,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const body = contentType.includes("application/json") ? await res.json().catch(() => undefined) : undefined;
 
   if (!res.ok) {
-    throw new ApiError(body?.error || res.statusText, res.status, body?.details);
+    const fallbackMessage =
+      res.status >= 502
+        ? `Backend server is unreachable (HTTP ${res.status}). Make sure the backend server is running and BACKEND_URL is configured.`
+        : res.statusText || `Request failed (HTTP ${res.status})`;
+    throw new ApiError(body?.error || fallbackMessage, res.status, body?.details);
   }
 
   return body as T;

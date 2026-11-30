@@ -64,7 +64,11 @@ export default function OnboardingPage() {
       await api.post("/auth/register", values);
       setStep(1);
     } catch (err) {
-      setServerError(err instanceof ApiError ? err.message : "Could not create the admin account");
+      setServerError(
+        err instanceof ApiError && err.message
+          ? err.message
+          : "Could not create the admin account"
+      );
     }
   }
 
@@ -81,7 +85,11 @@ export default function OnboardingPage() {
       });
       setStep(2);
     } catch (err) {
-      setServerError(err instanceof ApiError ? err.message : "Could not save company settings");
+      setServerError(
+        err instanceof ApiError && err.message
+          ? err.message
+          : "Could not save company settings"
+      );
     }
   }
 

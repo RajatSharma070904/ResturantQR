@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -22,11 +22,22 @@ type LoginForm = z.infer<typeof loginSchema>;
 export default function LoginPage() {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [backendOffline, setBackendOffline] = useState(false);
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<LoginForm>({ resolver: zodResolver(loginSchema) });
+
+  useEffect(() => {
+    let cancelled = false;
+    api.get<{ onboarded: boolean }>("/auth/status").catch(() => {
+      if (!cancelled) setBackendOffline(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function onSubmit(values: LoginForm) {
     setServerError(null);
@@ -34,7 +45,11 @@ export default function LoginPage() {
       await api.post("/auth/login", values);
       router.replace("/dashboard");
     } catch (err) {
-      setServerError(err instanceof ApiError ? err.message : "Login failed");
+      setServerError(
+        err instanceof ApiError && err.message
+          ? err.message
+          : "Login failed — check that the backend server is running and BACKEND_URL is configured."
+      );
     }
   }
 
@@ -60,6 +75,11 @@ export default function LoginPage() {
             error={errors.password?.message}
             {...register("password")}
           />
+          {backendOffline && !serverError && (
+            <p role="alert" className="rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-danger">
+              Cannot reach the backend API. Start the backend server locally or set <code className="font-mono">BACKEND_URL</code> in Vercel Environment Variables.
+            </p>
+          )}
           {serverError && (
             <p role="alert" className="text-sm text-danger">
               {serverError}
