@@ -100,22 +100,38 @@ Double click **`start-pos.bat`** in the project root folder. It will:
 
 ---
 
-### 2. Manual Startup
+### 2. Monorepo / Manual Startup
 
-#### Backend
+From the `petpuja` root folder:
 ```bash
-cd backend
+npm install
+npm run build        # generates Prisma client in server/ and builds Next.js in client/
+npm run dev          # starts server (:4000) and client (:1994) together
+```
+
+Or run them separately:
+
+#### Server (`server/`)
+```bash
+cd server
 npm install
 npx prisma migrate deploy
 npm start
 ```
 
-#### Frontend
+#### Client (`client/`)
 ```bash
-cd frontend
+cd client
 npm install
 npm run dev
 ```
+
+---
+
+## ☁️ Cloud Deployment (Vercel + Render)
+
+* **Client on Vercel:** Import the main `petpuja` repository in Vercel, set **Root Directory** to `client` (or deploy from the root using `vercel.json`), and add the `BACKEND_URL` environment variable pointing to your deployed `server/` URL (e.g. `https://your-server.onrender.com`).
+* **Server on Render:** Configured via [`render.yaml`](render.yaml) with `rootDir: server` (uses local SQLite via Prisma; set `FRONTEND_ORIGIN` to your Vercel URL and `COOKIE_SECURE=true`).
 
 ---
 

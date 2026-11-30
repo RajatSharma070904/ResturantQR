@@ -1,6 +1,6 @@
 {
   "name": "resturantqr-backend",
-  "version": "1.0.0",
+  "version": "1.6.2",
   "private": true,
   "description": "ResturantQR Backend: Table QR Dine-in Ordering, Mobile OTP, Express API, SQLite via Prisma",
   "author": "Rajat Sharma (https://github.com/RajatSharma070904)",
@@ -14,15 +14,16 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
+    "build": "prisma generate",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate deploy",
     "prisma:migrate:dev": "prisma migrate dev",
-    "test": "node --test test/"
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.1",
-    "@prisma/adapter-better-sqlite3": "^7.8.0",
-    "@prisma/client": "^7.8.0",
+    "@prisma/adapter-better-sqlite3": "^7.10.0",
+    "@prisma/client": "^7.10.0",
     "bcryptjs": "^3.0.3",
     "better-sqlite3": "^12.11.1",
     "compression": "^1.8.2",
@@ -43,7 +44,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "prisma": "^7.8.0"
+    "prisma": "^7.10.0"
   },
   "overrides": {
     "fast-uri": ">=3.1.4",

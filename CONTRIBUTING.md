@@ -47,7 +47,7 @@ Read the [`README.md`](./README.md) first, specifically:
   host) and why.
 - **Tech stack** — Next.js/Express/Prisma/SQLite, and where each piece's
   source of truth lives (e.g. currency symbols in
-  `backend/src/lib/currency.js`, never duplicated on the frontend).
+  `server/src/lib/currency.js`, never duplicated on the frontend).
 - **Security** — the actual, verified security posture. Anything you add
   that touches auth, money, or input validation is held to this bar, not
   a lighter one.
@@ -77,15 +77,15 @@ rebuild-after-pull-changes loop while you iterate.
 ### Option B — local dev, no Docker (faster iteration)
 
 ```bash
-# Terminal 1 — backend on :4000
-cd backend
+# Terminal 1 — server on :4000
+cd server
 cp .env.example .env
 npm install
 npm run prisma:migrate:dev
 npm run dev
 
-# Terminal 2 — frontend on :1994 (proxies /api to the backend)
-cd frontend
+# Terminal 2 — client on :1994 (proxies /api to the server)
+cd client
 npm install
 BACKEND_URL=http://localhost:4000 npm run dev
 ```
@@ -97,8 +97,8 @@ that must stay true for any change you make to the proxy config.
 ### Before opening a PR, locally run
 
 ```bash
-cd frontend && npm run lint
-cd ../backend && npm run prisma:generate   # confirms schema.prisma is valid
+cd client && npm run lint
+cd ../server && npm run prisma:generate   # confirms schema.prisma is valid
 ```
 
 There's no backend lint/test suite or CI beyond the Windows installer
@@ -115,7 +115,7 @@ nodedr-pos/
 ├── install.sh                 # one-command Docker install/upgrade
 ├── docs/screenshots/          # README images
 ├── packaging/                 # macOS app (.dmg) build + shared tray helper
-├── backend/
+├── server/
 │   ├── Dockerfile
 │   ├── prisma/schema.prisma  # User, ShopSettings, Product, Invoice, InvoiceItem, Return
 │   └── src/
@@ -123,9 +123,9 @@ nodedr-pos/
 │       ├── routes/           # auth, settings, products, invoices, returns, print, masters
 │       ├── middleware/auth.js
 │       └── lib/              # prisma client, JWT secret, currencies, receipt HTML/PDF, ESC/POS
-└── frontend/
+└── client/
     ├── Dockerfile
-    ├── next.config.ts        # /api → backend proxy (rewrites)
+    ├── next.config.ts        # /api → server proxy (rewrites)
     ├── app/
     │   ├── page.tsx                                      # public marketing/landing page
     │   ├── onboarding/, login/                           # unauthenticated flows
@@ -149,8 +149,8 @@ will be asked to change before merge:
   a product is its MRP, GST-inclusive as required by law. CGST/SGST shown
   on a receipt are a breakdown of tax already inside that price.
 - **One currency source of truth.** Currency symbols/formatting live in
-  [`backend/src/lib/currency.js`](backend/src/lib/currency.js). Don't
-  hardcode a symbol or duplicate the currency list on the frontend.
+  [`server/src/lib/currency.js`](server/src/lib/currency.js). Don't
+  hardcode a symbol or duplicate the currency list on the client.
 - **Zod validation on every write endpoint**, allowlisted fields — no mass
   assignment. All DB access goes through Prisma (parameterized), never a
   raw string-built query.
@@ -159,7 +159,7 @@ will be asked to change before merge:
   running counter — this is what makes partial and repeat returns safe.
   A refund amount can be lowered by the cashier but never raised above
   what was actually paid. If you touch
-  [`backend/src/routes/returns.js`](backend/src/routes/returns.js) or the
+  [`server/src/routes/returns.js`](server/src/routes/returns.js) or the
   returns handling in `invoices.js`, re-verify both invariants still hold.
 - **Receipts stay paper-economical.** No unnecessary margins/padding in
   the HTML receipt template or the PDF renderer — every extra millimetre
@@ -174,11 +174,11 @@ will be asked to change before merge:
 Two hardware integrations have real quirks documented in the README —
 read the relevant section before changing either:
 
-- **Barcode scanner** ([`useBarcodeScanner`](frontend/hooks/useBarcodeScanner.ts)) —
+- **Barcode scanner** ([`useBarcodeScanner`](client/hooks/useBarcodeScanner.ts)) —
   distinguishes scanner input from human typing by inter-keystroke timing.
   Don't add a "press a key to start scanning" mode; the whole point is
   that any HID scanner works with zero configuration.
-- **Direct-USB ESC/POS printing** ([`backend/src/lib/escposUsb.js`](backend/src/lib/escposUsb.js)) —
+- **Direct-USB ESC/POS printing** ([`server/src/lib/escposUsb.js`](server/src/lib/escposUsb.js)) —
   tries the kernel `usblp` character device first, libusb second. This is
   Linux-only and needs the `/dev/bus/usb` mount + `device_cgroup_rules` in
   `docker-compose.yml` — see [Direct-USB printer setup](./README.md#direct-usb-escpos-printer-setup)
@@ -189,7 +189,7 @@ read the relevant section before changing either:
 ## Releasing a new version
 
 CasaOS can't use `:latest`, so every release must bump the version in
-**one commit**: `backend/package.json` (+ `package-lock.json`), and in
+**one commit**: `server/package.json` (+ `package-lock.json`), and in
 `casaos/docker-compose.yml` the three image tags, `x-casaos.version`,
 `update_at` and a new release-notes entry. A backend test fails if they
 disagree. CI publishes all three images tagged with that version; the in-app
@@ -227,10 +227,10 @@ subject line under ~70 characters.
 
 - Target the `master` branch.
 - Fill in the PR template (what changed, why, how you tested it).
-- Run `npm run lint` in `frontend/` — there's no backend lint yet, so for
-  backend changes, describe what you manually tested (which endpoint,
+- Run `npm run lint` in `client/` — there's no server lint yet, so for
+  server changes, describe what you manually tested (which endpoint,
   with what request, and what you confirmed in the response/DB).
-- Screenshots or a short clip for anything touching `frontend/` UI.
+- Screenshots or a short clip for anything touching `client/` UI.
 - Link the issue it closes, if any (`Closes #123`).
 
 ## Reporting bugs

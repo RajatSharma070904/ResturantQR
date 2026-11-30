@@ -1,7 +1,7 @@
 services:
   backend:
     build:
-      context: ./backend
+      context: ./server
       dockerfile: Dockerfile
     # Same name CI publishes (docker-publish.yml). `up --build` still builds
     # from source and tags it with this name; the in-app "Update now" button
@@ -79,7 +79,7 @@ services:
 
   frontend:
     build:
-      context: ./frontend
+      context: ./client
       dockerfile: Dockerfile
       args:
         # Where the Next.js server proxies /api/* requests. Baked into the

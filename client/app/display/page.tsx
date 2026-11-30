@@ -28,7 +28,9 @@ export default function CustomerDisplay() {
     let since = 0;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
-    setLink("connecting");
+    queueMicrotask(() => {
+      if (!stopped) setLink("connecting");
+    });
     async function tick() {
       try {
         const res = await fetch(`/api/display/state?key=${encodeURIComponent(key!)}&since=${since}&v=${viewer}`, { cache: "no-store" });
@@ -53,21 +55,19 @@ export default function CustomerDisplay() {
     };
   }, []);
 
-  const [qr, setQr] = useState<string | null>(null);
+  const [qrState, setQrState] = useState<{ uri: string; dataUrl: string } | null>(null);
   const upiUri = s?.upiUri ?? null;
   useEffect(() => {
     let cancelled = false;
-    if (!upiUri) {
-      setQr(null);
-      return;
-    }
+    if (!upiUri) return;
     QRCode.toDataURL(upiUri, { margin: 1, width: 480, errorCorrectionLevel: "M" })
-      .then((d) => !cancelled && setQr(d))
-      .catch(() => !cancelled && setQr(null));
+      .then((d) => !cancelled && setQrState({ uri: upiUri, dataUrl: d }))
+      .catch(() => !cancelled && setQrState(null));
     return () => {
       cancelled = true;
     };
   }, [upiUri]);
+  const qr = upiUri && qrState?.uri === upiUri ? qrState.dataUrl : null;
 
   // The QR may include a previous balance, so show the exact amount it encodes.
   const qrAmount = upiUri ? Number(new URLSearchParams(upiUri.split("?")[1] ?? "").get("am")) || (s?.total ?? 0) : 0;

@@ -72,7 +72,7 @@ function MenuContent() {
   const searchParams = useSearchParams();
   const tableParam = searchParams.get("table") || searchParams.get("t") || "";
 
-  const [table, setTable] = useState<string>(tableParam || "Table 1");
+  const table = tableParam || "Table 1";
   const [shop, setShop] = useState<ShopInfo>({ shopName: "Restaurant Menu", currencySymbol: "Rs." });
   const [items, setItems] = useState<MenuItem[]>([]);
   const [categories, setCategories] = useState<string[]>(["All"]);
@@ -104,7 +104,6 @@ function MenuContent() {
   const [paymentMode, setPaymentMode] = useState<"UPI" | "CASH">("UPI");
   const [upiQrDataUrl, setUpiQrDataUrl] = useState<string>("");
   const [upiUtr, setUpiUtr] = useState<string>("");
-  const [upiUrl, setUpiUrl] = useState<string>("");
 
   // Active Order Tracking State
   const [activeOrder, setActiveOrder] = useState<PlacedOrderInfo | null>(null);
@@ -130,31 +129,26 @@ function MenuContent() {
     loadMenu();
   }, []);
 
-  // Update table if query param changes
-  useEffect(() => {
-    if (tableParam) {
-      setTable(tableParam);
-    }
-  }, [tableParam]);
-
   // Load verified session & active order from localStorage
   useEffect(() => {
-    try {
-      const savedName = localStorage.getItem("nodedr_customer_name");
-      const savedPhone = localStorage.getItem("nodedr_customer_phone");
-      const savedToken = localStorage.getItem("nodedr_customer_token");
-      const savedOrder = localStorage.getItem("nodedr_active_order");
-      if (savedName) setCustomerName(savedName);
-      if (savedPhone) setCustomerPhone(savedPhone);
-      if (savedToken) {
-        setVerificationToken(savedToken);
-        setIsVerified(true);
-      }
-      if (savedOrder) {
-        const parsed = JSON.parse(savedOrder);
-        setActiveOrder(parsed);
-      }
-    } catch {}
+    queueMicrotask(() => {
+      try {
+        const savedName = localStorage.getItem("nodedr_customer_name");
+        const savedPhone = localStorage.getItem("nodedr_customer_phone");
+        const savedToken = localStorage.getItem("nodedr_customer_token");
+        const savedOrder = localStorage.getItem("nodedr_active_order");
+        if (savedName) setCustomerName(savedName);
+        if (savedPhone) setCustomerPhone(savedPhone);
+        if (savedToken) {
+          setVerificationToken(savedToken);
+          setIsVerified(true);
+        }
+        if (savedOrder) {
+          const parsed = JSON.parse(savedOrder);
+          setActiveOrder(parsed);
+        }
+      } catch {}
+    });
   }, []);
 
   // Poll active order status
@@ -211,24 +205,26 @@ function MenuContent() {
     [cartList]
   );
 
-  // Generate UPI QR whenever cartTotal or shop upiId changes
-  useEffect(() => {
-    if (cartTotal <= 0) return;
+  const upiUrl = useMemo(() => {
+    if (cartTotal <= 0) return "";
     const vpa = shop.upiId || (shop.phone ? `${shop.phone.replace(/\D/g, "")}@upi` : "merchant@upi");
     const merchantName = encodeURIComponent(shop.shopName || "Restaurant");
-    const uri = `upi://pay?pa=${vpa}&pn=${merchantName}&am=${cartTotal.toFixed(2)}&cu=INR&tn=${encodeURIComponent(
+    return `upi://pay?pa=${vpa}&pn=${merchantName}&am=${cartTotal.toFixed(2)}&cu=INR&tn=${encodeURIComponent(
       `${table} Order`
     )}`;
-    setUpiUrl(uri);
+  }, [cartTotal, shop.upiId, shop.phone, shop.shopName, table]);
 
-    QRCode.toDataURL(uri, {
+  // Generate UPI QR whenever upiUrl changes
+  useEffect(() => {
+    if (!upiUrl) return;
+    QRCode.toDataURL(upiUrl, {
       width: 280,
       margin: 1,
       color: { dark: "#064e3b", light: "#ffffff" },
     })
       .then((url) => setUpiQrDataUrl(url))
       .catch((err) => console.error("UPI QR generation failed:", err));
-  }, [cartTotal, shop.upiId, shop.phone, shop.shopName, table]);
+  }, [upiUrl]);
 
   // Filtered products
   const filteredItems = useMemo(() => {
@@ -258,7 +254,12 @@ function MenuContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ phone: cleanPhone, name: customerName.trim() }),
       });
-      const data = await res.json();
+      let data: { error?: string; otp?: string } = {};
+      try {
+        data = await res.json();
+      } catch {
+        throw new Error("Server connecting, please try again in a moment.");
+      }
       if (!res.ok) throw new Error(data.error || "Failed to send OTP");
 
       setOtpSent(true);
@@ -290,17 +291,24 @@ function MenuContent() {
           name: customerName.trim() || "Guest",
         }),
       });
-      const data = await res.json();
+      let data: { error?: string; token?: string; customer?: { name?: string } } = {};
+      try {
+        data = await res.json();
+      } catch {
+        throw new Error("Server connecting, please try again in a moment.");
+      }
       if (!res.ok) throw new Error(data.error || "Invalid OTP");
 
       setIsVerified(true);
-      setVerificationToken(data.token);
+      if (data.token) {
+        setVerificationToken(data.token);
+        localStorage.setItem("nodedr_customer_token", data.token);
+      }
       localStorage.setItem("nodedr_customer_phone", customerPhone);
       if (data.customer?.name) {
         setCustomerName(data.customer.name);
         localStorage.setItem("nodedr_customer_name", data.customer.name);
       }
-      localStorage.setItem("nodedr_customer_token", data.token);
 
       // Advance directly to Payment Step!
       setStep("payment");
@@ -348,8 +356,13 @@ function MenuContent() {
         body: JSON.stringify(payload),
       });
 
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to place order");
+      let data: { error?: string; order?: PlacedOrderInfo } = {};
+      try {
+        data = await res.json();
+      } catch {
+        throw new Error("Server connecting, please try again in a moment.");
+      }
+      if (!res.ok || !data.order) throw new Error(data.error || "Failed to place order");
 
       const orderInfo: PlacedOrderInfo = {
         id: data.order.id,

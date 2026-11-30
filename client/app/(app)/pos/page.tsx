@@ -54,7 +54,10 @@ export default function PosPage() {
   const [upiUri, setUpiUri] = useState<string | null>(null);
   const [displayLinkOpen, setDisplayLinkOpen] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
-  useEffect(() => setSoundOn(paymentSoundEnabled()), []);
+  useEffect(() => {
+    const id = setTimeout(() => setSoundOn(paymentSoundEnabled()), 0);
+    return () => clearTimeout(id);
+  }, []);
   const [amountPaid, setAmountPaid] = useState("");
   const [isCheckingOut, setIsCheckingOut] = useState(false);
   const [completedSale, setCompletedSale] = useState<{ id: number; invoiceNumber: string; totalAmount: number } | null>(

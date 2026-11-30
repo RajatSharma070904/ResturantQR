@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRightLeft, Copy, Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -33,6 +33,11 @@ export default function BranchesPage() {
   const [addOpen, setAddOpen] = useState(false);
   const [xfer, setXfer] = useState<InvRow | null>(null);
   const [secret, setSecret] = useState<{ code: string; secret: string } | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(id);
+  }, []);
 
   const enabled = shop?.syncRole === "hub";
   const { data: ov } = useQuery({ queryKey: ["hub", "overview"], queryFn: () => api.get<Overview>("/hub/overview"), enabled, refetchInterval: 60_000 });
@@ -56,7 +61,7 @@ export default function BranchesPage() {
 
       <ul className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
         {(ov?.branches ?? []).map((b, i) => {
-          const stale = !b.lastSyncAt || Date.now() - new Date(b.lastSyncAt).getTime() > 30 * 60_000;
+          const stale = !b.lastSyncAt || now - new Date(b.lastSyncAt).getTime() > 30 * 60_000;
           return (
             <li key={b.id} className="rise card-surface p-5" style={{ "--i": i } as React.CSSProperties}>
               <div className="flex items-start justify-between gap-2">

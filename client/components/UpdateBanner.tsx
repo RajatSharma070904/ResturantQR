@@ -15,9 +15,11 @@ export function UpdateBanner({ isAdmin }: { isAdmin: boolean }) {
   const [dismissed, setDismissed] = useState<string | null>(null);
 
   useEffect(() => {
-    try {
-      setDismissed(localStorage.getItem(DISMISS_KEY));
-    } catch {}
+    queueMicrotask(() => {
+      try {
+        setDismissed(localStorage.getItem(DISMISS_KEY));
+      } catch {}
+    });
   }, []);
 
   if (!isAdmin || !data?.updateAvailable || !data.latest || dismissed === data.latest) return null;

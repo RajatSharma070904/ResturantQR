@@ -1,7 +1,7 @@
 # Roadmap status
 
 Everything below ships in this codebase. "Verified" means exercised by the
-automated test suite (`backend/test`, `packaging/tray/test`) or the production
+automated test suite (`server/test`, `packaging/tray/test`) or the production
 build; "Needs hardware/account" means the code is written to the vendor's
 public documentation but could not be exercised against the real device or
 service from the development environment — pilot it before relying on it.

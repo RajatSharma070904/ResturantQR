@@ -30,7 +30,7 @@ Prices are tax-inclusive. The invoice total is the bill's total after discounts 
 
 ## What has and has not been verified
 
-Verified in this repository (`backend/test/verifactu.*.test.js`):
+Verified in this repository (`server/test/verifactu.*.test.js`):
 - The three worked hash examples in AEAT's hash specification v0.1.2 and the QR encoding example in the QR specification v0.5.0.
 - The XML of `F2` and `R5` records validates against AEAT's published schema (`SuministroLR.xsd`) using a Java schema validator.
 - Through the real server and SQLite: numbered records, the QR on the HTML receipt, both PDF layouts, the ESC/POS QR bytes, corrective records for returns (including a bill that sells and returns at once), gap-free numbering under concurrent sales, the append-only triggers, rollback of a bill whose record cannot be produced, certificate upload and encryption (secrets never returned by the API), and the XML export.

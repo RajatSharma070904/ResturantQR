@@ -2,7 +2,7 @@ services:
   - type: web
     name: resturantqr-backend
     runtime: node
-    rootDir: backend
+    rootDir: server
     plan: free
     buildCommand: npm install && npx prisma migrate deploy
     startCommand: npm start

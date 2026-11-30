@@ -6,7 +6,7 @@ Method: the attack classes from Cloudflare's
 logic, feature abuse/data leakage, chained trust boundaries, obvious things)
 applied by hand to everything added in 1.2. The skill's multi-agent harness was
 not run; this is a single-reviewer pass using its checklists, with each fix
-covered by a regression test in `backend/test/api.test.js` ("security: …").
+covered by a regression test in `server/test/api.test.js` ("security: …").
 
 ## Fixed
 

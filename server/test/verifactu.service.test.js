@@ -11,7 +11,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nodedr-vf-'));
 process.env.DATABASE_URL = `file:${path.join(dir, 't.db')}`;
 process.env.JWT_SECRET = 'test-secret-test-secret-test-secret';
 process.env.VERIFACTU_PRODUCER_ID = 'U0000000000000000000';
-execFileSync(process.execPath, ['node_modules/.bin/prisma', 'migrate', 'deploy'], { env: process.env, cwd: path.join(__dirname, '..'), stdio: 'pipe' });
+execFileSync(process.execPath, [require.resolve('prisma/build/index.js'), 'migrate', 'deploy'], { env: process.env, cwd: path.join(__dirname, '..'), stdio: 'pipe' });
 
 const prisma = require('../src/lib/prisma');
 const vf = require('../src/lib/verifactu/service');
@@ -55,7 +55,12 @@ test.before(async () => {
   await prisma.shopSettings.create({ data: { shopName: 'Bar', legalName: 'Bar & Grill SL', address1: 'x', currencyCode: 'EUR', currencySymbol: '€', gstEnabled: true } });
   await vf.saveSettings({ enabled: true, environment: 'TEST', series: 'T1', nif: 'B12345678' });
 });
-test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+test.after(async () => {
+  await prisma.$disconnect().catch(() => {});
+  try {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  } catch {}
+});
 
 test('records queue until a certificate exists, then go out in chain order through the sender', async () => {
   await sellOne();

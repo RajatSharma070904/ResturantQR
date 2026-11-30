@@ -63,7 +63,7 @@ catches you up.
 
 ```json
 { "mcpServers": { "nodedr-pos": {
-  "command": "node", "args": ["backend/src/mcp/stdio.js"],
+  "command": "node", "args": ["server/src/mcp/stdio.js"],
   "env": { "NODEDR_API_KEY": "nk_live_…", "DATABASE_URL": "file:./data/pos.db" } } } }
 ```
 

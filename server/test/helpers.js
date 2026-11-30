@@ -20,7 +20,8 @@ async function startServer(_portHint) {
   const port = await freePort();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nodedr-test-'));
   const env = { ...process.env, DATABASE_URL: `file:${path.join(dir, 't.db')}`, PORT: String(port), JWT_SECRET: 'test-secret-test-secret-test-secret', NODE_ENV: 'test' };
-  execFileSync(process.execPath, ['node_modules/.bin/prisma', 'migrate', 'deploy'], { env, cwd: path.join(__dirname, '..'), stdio: 'pipe' });
+  const prismaCli = require.resolve('prisma/build/index.js');
+  execFileSync(process.execPath, [prismaCli, 'migrate', 'deploy'], { env, cwd: path.join(__dirname, '..'), stdio: 'pipe' });
   const child = spawn(process.execPath, ['src/server.js'], { env, cwd: path.join(__dirname, '..'), stdio: 'pipe' });
   let log = '';
   child.stdout.on('data', (d) => (log += d));
@@ -38,8 +39,14 @@ async function startServer(_portHint) {
     dbPath: path.join(dir, 't.db'),
     log: () => log,
     stop: () => {
-      child.kill();
-      fs.rmSync(dir, { recursive: true, force: true });
+      if (!child.killed) child.kill();
+      const cleanup = () => {
+        try {
+          fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+        } catch {}
+      };
+      child.once('exit', cleanup);
+      cleanup();
     },
   };
 }

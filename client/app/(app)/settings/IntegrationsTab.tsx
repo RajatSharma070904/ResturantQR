@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Copy, Check, Plus, KeyRound } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
@@ -20,9 +20,10 @@ const SCOPE_INFO: { key: string; label: string; hint: string }[] = [
   { key: "warranty:read", label: "Warranty lookup", hint: "Check warranty from an IMEI / serial number" },
 ];
 
+const subscribeNoop = () => () => {};
+
 function ApiGuide() {
-  const [origin, setOrigin] = useState("");
-  useEffect(() => setOrigin(window.location.origin), []);
+  const origin = useSyncExternalStore(subscribeNoop, () => window.location.origin, () => "");
   return (
     <Card className="p-6">
       <h2 className="text-base font-semibold text-foreground">Connect a store or an AI agent</h2>
@@ -41,7 +42,7 @@ curl -X POST ${origin}/api/external/bills \
       <pre className="mt-1 overflow-x-auto rounded-lg bg-surface-muted p-3 text-xs leading-relaxed">{`# Remote (Streamable HTTP):  POST ${origin}/mcp   (Authorization: Bearer nk_live_…)
 # Local desktop client (stdio), run on the POS machine:
 { "mcpServers": { "nodedr-pos": {
-    "command": "node", "args": ["backend/src/mcp/stdio.js"],
+    "command": "node", "args": ["server/src/mcp/stdio.js"],
     "env": { "NODEDR_API_KEY": "nk_live_…", "DATABASE_URL": "file:./data/pos.db" } } } }`}</pre>
       <p className="mt-2 text-xs text-foreground-muted">Tools appear per permission: search_products, get_stock, adjust_stock, create_bill, get_bill, create_order, get_order, check_warranty.</p>
     </Card>

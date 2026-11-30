@@ -38,7 +38,9 @@ export default function SettingsPage() {
   // Deep link from the "Update available" banner: /settings?tab=Updates
   useEffect(() => {
     const wanted = new URLSearchParams(window.location.search).get("tab");
-    if (wanted && (TABS as readonly string[]).includes(wanted)) setTab(wanted as Tab);
+    if (wanted && (TABS as readonly string[]).includes(wanted)) {
+      queueMicrotask(() => setTab(wanted as Tab));
+    }
   }, []);
 
   if (isLoading) {

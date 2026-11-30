@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import {
@@ -61,19 +61,16 @@ export default function TablesPage() {
   const [activeTab, setActiveTab] = useState<"floor" | "print" | "manage">("floor");
   const [selectedTableForQr, setSelectedTableForQr] = useState<TableItem | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
-  const [baseUrl, setBaseUrl] = useState<string>("");
+  const baseUrl = useSyncExternalStore(
+    useMemo(() => () => () => {}, []),
+    () => window.location.origin,
+    () => ""
+  );
   const [allQrs, setAllQrs] = useState<Record<string, string>>({});
 
   // Manage tables state
   const [newTableName, setNewTableName] = useState<string>("");
-  const [tableList, setTableList] = useState<string[]>([]);
-
-  // Detect Host IP / Base URL on client mount
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      setBaseUrl(window.location.origin);
-    }
-  }, []);
+  const [editedTableList, setEditedTableList] = useState<string[] | null>(null);
 
   // Fetch tables and live active orders (polls every 6 seconds)
   const { data, isLoading } = useQuery<TablesResponse>({
@@ -82,16 +79,13 @@ export default function TablesPage() {
     refetchInterval: 6_000,
   });
 
-  const tables = data?.tables ?? [];
+  const tables = useMemo(() => data?.tables ?? [], [data?.tables]);
   const occupiedCount = data?.occupiedCount ?? 0;
   const totalTables = data?.totalTables ?? 0;
-
-  // Sync table names for management
-  useEffect(() => {
-    if (tables.length > 0 && tableList.length === 0) {
-      setTableList(tables.map((t) => t.name));
-    }
-  }, [tables, tableList.length]);
+  const tableList = useMemo(
+    () => editedTableList ?? tables.map((t) => t.name),
+    [editedTableList, tables]
+  );
 
   // Generate QR code whenever selectedTableForQr or baseUrl changes
   useEffect(() => {
@@ -147,7 +141,7 @@ export default function TablesPage() {
       return show("A table with this name already exists", "error");
     }
     const updated = [...tableList, trimmed];
-    setTableList(updated);
+    setEditedTableList(updated);
     setNewTableName("");
     saveTablesMutation.mutate(updated);
   };
@@ -157,7 +151,7 @@ export default function TablesPage() {
       return show("At least one table must remain", "error");
     }
     const updated = tableList.filter((t) => t !== name);
-    setTableList(updated);
+    setEditedTableList(updated);
     saveTablesMutation.mutate(updated);
   };
 
